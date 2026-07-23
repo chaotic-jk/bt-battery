@@ -14,7 +14,15 @@ Jednoduchá macOS appka do menu baru, ktorá zobrazuje percentá batérie pripoj
 
 ## Inštalácia
 
-Stačia Xcode Command Line Tools (`xcode-select --install`).
+Skopíruj tento príkaz do Terminálu (nájdeš ho cez Spotlight: ⌘ + medzerník → „Terminál") a stlač Enter:
+
+```sh
+curl -fsSL https://raw.githubusercontent.com/chaotic-jk/bt-battery/main/install.sh | bash
+```
+
+Skript stiahne kód, skompiluje appku priamo na tvojom Macu (preto ju Gatekeeper neblokuje) a nainštaluje do priečinka Aplikácie. Ak ti chýbajú Xcode Command Line Tools, macOS ich sám ponúkne — po ich doinštalovaní spusti príkaz ešte raz.
+
+### Manuálna inštalácia
 
 ```sh
 git clone https://github.com/chaotic-jk/bt-battery.git
