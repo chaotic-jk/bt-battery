@@ -74,13 +74,61 @@ func readDevices(names: [String: String]) -> [BTDevice] {
     return out.sorted { $0.name < $1.name }
 }
 
-func emoji(for name: String) -> String {
+// SF Symbol podľa typu zariadenia; skúša kandidátov, kým nejaký v systéme existuje
+func deviceSymbol(for name: String, pointSize: CGFloat) -> NSImage {
     let n = name.lowercased()
-    if n.contains("mouse") || n.contains("myš") { return "🖱️" }
-    if n.contains("keyboard") || n.contains("kláves") { return "⌨️" }
-    if n.contains("airpod") || n.contains("pods") || n.contains("head") || n.contains("slúchad") { return "🎧" }
-    if n.contains("trackpad") { return "🟦" }
-    return "🔋"
+    var candidates: [String]
+    if n.hasSuffix(" puzdro") {
+        candidates = ["airpods.chargingcase.wireless.fill", "airpods.chargingcase.wireless", "airpods"]
+    } else if n.hasSuffix(" ľ") {
+        candidates = ["airpod.left", "airpods"]
+    } else if n.hasSuffix(" p") {
+        candidates = ["airpod.right", "airpods"]
+    } else if n.contains("airpods max") {
+        candidates = ["airpodsmax", "headphones"]
+    } else if n.contains("airpods pro") {
+        candidates = ["airpodspro", "airpods"]
+    } else if n.contains("airpod") || n.contains("pods") {
+        candidates = ["airpods", "headphones"]
+    } else if n.contains("mouse") || n.contains("myš") {
+        candidates = ["magicmouse.fill", "magicmouse", "computermouse.fill"]
+    } else if n.contains("kláves") || n.contains("keyboard") {
+        candidates = ["keyboard.fill", "keyboard"]
+    } else if n.contains("trackpad") {
+        candidates = ["magictrackpad.gen2.fill", "trackpad.fill", "rectangle.fill"]
+    } else if n.contains("head") || n.contains("slúchad") {
+        candidates = ["headphones"]
+    } else {
+        candidates = []
+    }
+    candidates.append(contentsOf: ["battery.75percent", "battery.75"])
+
+    let config = NSImage.SymbolConfiguration(pointSize: pointSize, weight: .medium)
+    for c in candidates {
+        if let img = NSImage(systemSymbolName: c, accessibilityDescription: name)?
+            .withSymbolConfiguration(config) {
+            return img
+        }
+    }
+    return NSImage()
+}
+
+// Symbol + text vedľa seba (pre menu bar)
+func attributedTitle(devices: [BTDevice]) -> NSAttributedString {
+    let font = NSFont.monospacedDigitSystemFont(ofSize: 13, weight: .regular)
+    let result = NSMutableAttributedString()
+    for (i, d) in devices.enumerated() {
+        if i > 0 {
+            result.append(NSAttributedString(string: "  ", attributes: [.font: font]))
+        }
+        let attachment = NSTextAttachment()
+        let img = deviceSymbol(for: d.name, pointSize: 12)
+        attachment.image = img
+        attachment.bounds = CGRect(x: 0, y: -2.5, width: img.size.width, height: img.size.height)
+        result.append(NSAttributedString(attachment: attachment))
+        result.append(NSAttributedString(string: " \(d.percent)%", attributes: [.font: font]))
+    }
+    return result
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
@@ -92,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
     func applicationDidFinishLaunching(_ notification: Notification) {
         menu.delegate = self
         statusItem.menu = menu
-        statusItem.button?.title = "🔋 …"
+        statusItem.button?.title = "…"
         reloadNames()
         timer = Timer.scheduledTimer(withTimeInterval: 60, repeats: true) { [weak self] _ in
             self?.refresh()
@@ -121,12 +169,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             reloadNames()
         }
 
-        if devices.isEmpty {
-            statusItem.button?.title = "🔋 –"
-        } else {
-            statusItem.button?.title = devices
-                .map { "\(emoji(for: $0.name)) \($0.percent)%" }
-                .joined(separator: "  ")
+        if let button = statusItem.button {
+            if devices.isEmpty {
+                button.image = deviceSymbol(for: "", pointSize: 12)
+                button.imagePosition = .imageLeading
+                button.title = " –"
+            } else {
+                button.image = nil
+                button.attributedTitle = attributedTitle(devices: devices)
+            }
         }
 
         menu.removeAllItems()
@@ -136,7 +187,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSMenuDelegate {
             menu.addItem(item)
         } else {
             for d in devices {
-                let item = NSMenuItem(title: "\(emoji(for: d.name)) \(d.name) — \(d.percent) %", action: nil, keyEquivalent: "")
+                let item = NSMenuItem(title: "\(d.name) — \(d.percent) %", action: nil, keyEquivalent: "")
+                item.image = deviceSymbol(for: d.name, pointSize: 14)
                 item.isEnabled = false
                 menu.addItem(item)
             }
