@@ -1,2 +1,43 @@
 BT Battery.app/
 .DS_Store
+
+# --- Bezpečnosť (HLAVNÉ PRAVIDLO 19. 12. 2026, ~/mozog/global/bezpecnost.md) ---
+# .env a všetky jeho kópie (.env copy, .env 2, .env~, backup.env); vzory ostávajú v gite
+.env*
+*.env
+*.env.*
+!.env.example
+!.env.*.example
+!.env.sample
+!.env.template
+!.env.priklad
+!.env.vzor
+# kópie configov, ktoré vzniknú duplikovaním alebo editorom
+config *.php
+config.php.*
+wp-config *.php
+wp-config.php.*
+* copy*
+*.bak
+*.old
+*.orig
+*.save
+*.swp
+*~
+# kľúče a prístupy
+*.pem
+*.key
+*.p12
+*.pfx
+id_rsa*
+id_ed25519*
+.vscode/sftp.json
+sftp-config.json
+.ftpconfig
+.netrc
+.claude/settings.local.json
+# dumpy databáz
+*.sql.gz
+*dump*.sql
+*backup*.sql
+*zaloha*.sql
